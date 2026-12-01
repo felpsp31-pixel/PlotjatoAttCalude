@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscarTodas";
 import { calcularPrevia, mesCorrenteBR, type Previa } from "@/lib/previaFechamento";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -14,11 +15,14 @@ const PreviaFechamento = () => {
     (async () => {
       try {
         const [{ data: recibos, error: rErr }, { data: clientes, error: cErr }] = await Promise.all([
-          supabase
+          buscarTodas((de, ate) => supabase
             .from("recibos")
-            .select("cliente_id, cliente_avulso, total, is_pago")
+            .select("id, cliente_id, cliente_avulso, total, is_pago")
             .gte("date", mes.inicio)
-            .lte("date", mes.fim),
+            .lte("date", mes.fim)
+            .order("id")
+            .range(de, ate))
+            .then((data) => ({ data, error: null }), (error) => ({ data: null, error })),
           supabase.from("clientes").select("id, name"),
         ]);
         if (rErr) throw rErr;

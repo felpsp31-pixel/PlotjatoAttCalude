@@ -65,14 +65,21 @@ Deno.serve(async (req) => {
 
     // 1) Aggregate receipts directly by client for the target month.
     //    Avulsos (cliente_id NULL) are excluded — they don't generate recurring invoices.
-    const { data: recibos, error: recErr } = await supabase
-      .from("recibos")
-      .select("cliente_id, total, date, is_pago")
-      .gte("date", firstDay)
-      .lte("date", lastDay)
-      .not("cliente_id", "is", null);
-
-    if (recErr) throw recErr;
+    //    O servidor corta em 1000 linhas por consulta: busca de mil em mil.
+    const recibos: { cliente_id: string | null; total: number | string; is_pago: boolean }[] = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error: recErr } = await supabase
+        .from("recibos")
+        .select("id, cliente_id, total, date, is_pago")
+        .gte("date", firstDay)
+        .lte("date", lastDay)
+        .not("cliente_id", "is", null)
+        .order("id")
+        .range(de, de + 999);
+      if (recErr) throw recErr;
+      recibos.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
 
     // Recibos pagos no ato viram um lancamento ja recebido; os demais, um
     // lancamento em aberto. Assim quem ja pagou nao aparece devendo.

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Copy, FileText, Loader2, ExternalLink, CheckCircle2, Upload, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscarTodas";
 import type { Invoice } from "@/types/finance";
 import { montarDadosNfse, intervaloDoMes, type DadosNfse, type ReciboDoMes } from "@/lib/dadosNfse";
 import {
@@ -118,15 +119,16 @@ const NfseCopiarDialog = ({ invoice, onUpdate }: Props) => {
       let recibos: ReciboDoMes[] = [];
       const intervalo = intervaloDoMes(invoice.referenceMonth);
       if (intervalo) {
-        const { data, error } = await supabase
+        const data = await buscarTodas((de, ate) => supabase
           .from("recibos")
-.select('number, date, total, lines')
-          .eq('is_pago', invoice.description.includes('(pagos no ato)'))
+          .select("number, date, total, lines")
+          .eq("is_pago", invoice.description.includes("(pagos no ato)"))
           .eq("cliente_id", invoice.entityId)
           .gte("date", intervalo.inicio)
-          .lte("date", intervalo.fim);
-        if (error) throw error;
-        recibos = (data ?? []).map((r) => ({
+          .lte("date", intervalo.fim)
+          .order("number")
+          .range(de, ate));
+        recibos = data.map((r) => ({
           number: r.number,
           date: r.date,
           total: Number(r.total),

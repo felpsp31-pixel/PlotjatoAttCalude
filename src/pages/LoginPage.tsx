@@ -8,6 +8,9 @@ import { toast } from 'sonner';
 import { prewarmValidatePassword } from '@/lib/prewarm';
 import { useConectado } from '@/hooks/useConectado';
 
+import LogoPlotjato from '@/components/LogoPlotjato';
+import NeveChao from '@/components/NeveChao';
+
 const LoginPage = () => {
   const navigate = useNavigate();
   const { login, authenticated } = useAuth();
@@ -103,13 +106,10 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <NeveChao />
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
-          <img
-            src="/logo.png"
-            alt="Logo Plotjato"
-            className="h-20 sm:h-28 w-auto object-contain"
-          />
+          <LogoPlotjato alt="Logo Plotjato" className="h-20 sm:h-28 w-auto object-contain" />
           <h1 className="text-2xl sm:text-3xl font-bold text-primary mt-3">Plotjato</h1>
           <p className="text-sm text-muted-foreground mt-1">Sistema de Gestão</p>
         </div>

@@ -11,9 +11,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { entrarFinanceiro, esquecerSessaoSistema } from '@/lib/sessaoFinanceiro';
 import ThemeToggle from '@/components/ThemeToggle';
 import ResumoDoDia from '@/components/ResumoDoDia';
+import { useNatal } from '@/lib/natal';
+import LogoPlotjato from '@/components/LogoPlotjato';
+import NeveChao from '@/components/NeveChao';
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const natal = useNatal();
   const { signOut: authSignOut } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -59,6 +63,7 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 sm:p-6 relative">
+      <NeveChao />
       <div className="absolute top-4 right-4 flex items-center gap-2">
         <ThemeToggle expanded={false} />
         <Button
@@ -73,16 +78,13 @@ const HomePage = () => {
       </div>
 
       <div className="flex flex-col items-center mb-10">
-        <img
-          src="/logo.png"
-          alt="Logo da empresa"
-          className="h-16 sm:h-24 w-auto object-contain"
-        />
+        <LogoPlotjato alt="Logo da empresa" className="h-16 sm:h-24 w-auto object-contain" />
+        {natal.ativo && <p className="mt-3 text-sm font-medium text-[hsl(var(--natal-destaque))]">Boas festas e um ótimo fim de ano!</p>}
       </div>
       <ResumoDoDia />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl w-full">
-        <Card className="flex flex-col items-center text-center">
+        <Card className="natal-neve-card flex flex-col items-center text-center">
           <CardHeader>
             <ClipboardList className="mx-auto h-10 w-10 text-primary" />
             <CardTitle className="text-lg">Demandas</CardTitle>
@@ -93,7 +95,7 @@ const HomePage = () => {
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col items-center text-center">
+        <Card className="natal-neve-card flex flex-col items-center text-center">
           <CardHeader>
             <FileText className="mx-auto h-10 w-10 text-primary" />
             <CardTitle className="text-lg">Emissão Recibos</CardTitle>
@@ -104,7 +106,7 @@ const HomePage = () => {
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col items-center text-center">
+        <Card className="natal-neve-card flex flex-col items-center text-center">
           <CardHeader>
             <Lock className="mx-auto h-10 w-10 text-primary" />
             <CardTitle className="text-lg">Financeiro</CardTitle>

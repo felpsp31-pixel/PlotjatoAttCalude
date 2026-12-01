@@ -152,3 +152,85 @@
 .animate-pulse-alert {
   animation: pulse-alert 2s ease-in-out infinite;
 }
+
+/* ---------- Tema natalino (classe .natal no <html>, ligada em dezembro) ---------- */
+@layer base {
+  .natal {
+    --background: 40 33% 97%;
+    --card: 0 0% 100%;
+    --primary: 152 48% 26%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 152 48% 26%;
+    --accent: 152 30% 90%;
+    --accent-foreground: 152 45% 18%;
+    --secondary: 38 25% 92%;
+    --muted: 38 22% 93%;
+    --border: 35 20% 84%;
+    --input: 35 20% 84%;
+    --sidebar-background: 40 30% 99%;
+    --sidebar-primary: 152 48% 26%;
+    --sidebar-accent: 152 28% 92%;
+    --sidebar-border: 35 20% 84%;
+    --kanban-column: 40 20% 94%;
+    --natal-destaque: 352 72% 42%;
+  }
+  .natal.dark {
+    --background: 155 28% 7%;
+    --card: 155 22% 10%;
+    --popover: 155 22% 12%;
+    --primary: 152 45% 38%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 152 45% 38%;
+    --accent: 155 20% 16%;
+    --secondary: 155 18% 15%;
+    --muted: 155 14% 16%;
+    --muted-foreground: 150 10% 60%;
+    --border: 155 16% 19%;
+    --input: 155 16% 19%;
+    --sidebar-background: 155 26% 6%;
+    --sidebar-primary: 152 45% 38%;
+    --sidebar-accent: 155 20% 14%;
+    --sidebar-border: 155 16% 18%;
+    --kanban-column: 155 16% 12%;
+    --login-gradient-from: 155 30% 8%;
+    --login-gradient-to: 150 25% 14%;
+    --natal-destaque: 352 80% 62%;
+  }
+  /* Fita vermelha e verde no topo de cada cartão do sistema */
+  .natal .rounded-xl.border { border-top-color: hsl(var(--natal-destaque) / 0.55); }
+}
+
+.natal-fio {
+  position: absolute; top: 5px; left: -2%; width: 104%; height: 10px;
+  border-bottom: 2px solid #3f3f46; border-radius: 0 0 50% 50% / 0 0 100% 100%; opacity: 0.7;
+}
+.natal-luzes { position: absolute; top: 4px; left: 0; right: 0; display: flex; justify-content: space-around; }
+.natal-luz {
+  width: 7px; height: 11px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  box-shadow: 0 0 8px 2px currentColor; animation: natal-pisca 2.1s ease-in-out infinite;
+}
+@keyframes natal-pisca { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.natal-floco {
+  position: absolute; top: -10px; border-radius: 9999px; background: #fff; opacity: 1;
+  box-shadow: 0 0 0 1px rgba(148,163,184,.55); animation: natal-neve linear infinite;
+}
+@keyframes natal-neve {
+  from { transform: translate3d(0, -10px, 0); }
+  to { transform: translate3d(var(--deriva, 0px), 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .natal-luz { animation: none; }
+  .natal-floco { display: none; }
+}
+.natal:not(.dark) .natal-floco { background: #bfdbfe; box-shadow: 0 0 0 1px #60a5fa; opacity: 1; }
+
+/* Neve acumulada no topo dos cartões da página inicial */
+.natal .natal-neve-card { position: relative; overflow: visible; }
+.natal .natal-neve-card::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: -9px; height: 16px; border-radius: 9999px;
+  background: #fff; box-shadow: 0 1px 0 #cbd5e1;
+}
+.natal .natal-neve-card::after {
+  content: ''; position: absolute; top: -17px; left: 18%; width: 34px; height: 18px; border-radius: 9999px 9999px 0 0; background: #fff;
+  box-shadow: 70px 3px 0 -3px #fff, 150px 1px 0 -2px #fff;
+}

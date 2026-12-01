@@ -21,7 +21,7 @@ const formatDate = (date: string) => {
 };
 
 const RelatoriosReciboPage = () => {
-  const { recibos, clientes, obras, empresaInfo, deleteRecibo, loading } = useRecibos();
+  const { recibos, clientes, solicitantes, obras, empresaInfo, deleteRecibo, loading } = useRecibos();
   const [clienteFilter, setClienteFilter] = useState('');
   const [obraFilter, setObraFilter] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -82,12 +82,14 @@ const RelatoriosReciboPage = () => {
 
   const totalPeriodo = filtered.reduce((s, r) => s + r.total, 0);
 
+  const nomeSolicitante = (id: string) => solicitantes.find(x => x.id === id)?.name ?? '';
+
   const exportCsv = () => {
-    const header = 'Nº,Data,Cliente,Obra,Valor\n';
+    const header = 'Nº,Data,Cliente,Solicitante,Obra,Valor\n';
     const rows = sorted.map(r => {
       const nome = clientes.find(c => c.id === r.clienteId)?.name ?? '';
       const obraNome = obras.find(o => o.id === r.obraId)?.name ?? r.obraAvulsa ?? '';
-      return `${r.number},${formatDate(r.date)},"${nome}","${obraNome}",${r.total.toFixed(2)}`;
+      return `${r.number},${formatDate(r.date)},"${nome}","${nomeSolicitante(r.solicitanteId).replace(/"/g, '""')}","${obraNome}",${r.total.toFixed(2)}`;
     }).join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -106,11 +108,12 @@ const RelatoriosReciboPage = () => {
     doc.text(`${empresaInfo.name} — Relatório de Recibos`, 14, 20);
     autoTable(doc, {
       startY: 30,
-      head: [['Nº', 'Data', 'Cliente', 'Obra', 'Valor']],
+      head: [['Nº', 'Data', 'Cliente', 'Solicitante', 'Obra', 'Valor']],
       body: sorted.map(r => [
         r.number,
         formatDate(r.date),
         clientes.find(c => c.id === r.clienteId)?.name ?? '',
+        nomeSolicitante(r.solicitanteId),
         obras.find(o => o.id === r.obraId)?.name ?? r.obraAvulsa ?? '',
         r.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
       ]),
@@ -216,7 +219,7 @@ const RelatoriosReciboPage = () => {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Nº</TableHead><TableHead>Data</TableHead><TableHead>Cliente</TableHead><TableHead>Obra</TableHead><TableHead>Valor</TableHead><TableHead className="w-10"></TableHead></TableRow>
+              <TableRow><TableHead>Nº</TableHead><TableHead>Data</TableHead><TableHead>Cliente</TableHead><TableHead>Solicitante</TableHead><TableHead>Obra</TableHead><TableHead>Valor</TableHead><TableHead className="w-10"></TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {sorted.map(r => (
@@ -224,6 +227,7 @@ const RelatoriosReciboPage = () => {
                   <TableCell className="text-foreground">{r.number}</TableCell>
                   <TableCell className="text-foreground">{formatDate(r.date)}</TableCell>
                   <TableCell className="text-foreground">{clientes.find(c => c.id === r.clienteId)?.name ?? '—'}</TableCell>
+                  <TableCell className="text-foreground">{nomeSolicitante(r.solicitanteId) || '—'}</TableCell>
                   <TableCell className="text-foreground">{obras.find(o => o.id === r.obraId)?.name ?? r.obraAvulsa ?? '—'}</TableCell>
                   <TableCell className="text-foreground">{r.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</TableCell>
                   <TableCell>
@@ -248,7 +252,7 @@ const RelatoriosReciboPage = () => {
                 </TableRow>
               ))}
               {sorted.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Nenhum recibo encontrado</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Nenhum recibo encontrado</TableCell></TableRow>
               )}
             </TableBody>
           </Table>

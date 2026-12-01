@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Trash2, CalendarDays } from 'lucide-react';
 import { useRecibos } from '@/contexts/RecibosContext';
+import { porMaisRecente } from '@/types/recibos';
 import RecibosAuthGuard from '@/components/recibos/RecibosAuthGuard';
 import Combobox from '@/components/recibos/Combobox';
 import { Button } from '@/components/ui/button';
@@ -64,8 +65,8 @@ const RelatoriosReciboPage = () => {
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => {
-      if (sort === 'date-desc') return b.date.localeCompare(a.date);
-      if (sort === 'date-asc') return a.date.localeCompare(b.date);
+      if (sort === 'date-desc') return porMaisRecente(a, b);
+      if (sort === 'date-asc') return porMaisRecente(b, a);
       if (sort === 'value-desc') return b.total - a.total;
       return a.total - b.total;
     });

@@ -1,4 +1,5 @@
 import { useRecibos } from '@/contexts/RecibosContext';
+import { porMaisRecente } from '@/types/recibos';
 import RecibosAuthGuard from '@/components/recibos/RecibosAuthGuard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,7 +16,7 @@ const formatDate = (date: string) => {
 const DashboardReciboPage = () => {
   const { recibos, clientes, solicitantes, obras, empresaInfo, loading } = useRecibos();
 
-  const last10 = [...recibos].sort((a, b) => Number(b.number) - Number(a.number)).slice(0, 10);
+  const last10 = [...recibos].sort(porMaisRecente).slice(0, 10);
 
   const downloadPdf = async (r: typeof recibos[0]) => {
     const ctx = {

@@ -108,6 +108,7 @@ async function buscarRecibosDoServidor(): Promise<Recibo[] | null> {
     total: Number(r.total),
     isPago: r.is_pago, formaPagamento: r.forma_pagamento || undefined,
     valorSinal: r.valor_sinal != null ? Number(r.valor_sinal) : undefined,
+    createdAt: r.created_at ?? undefined,
   }));
 }
 
@@ -537,7 +538,7 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
         : 'Sem internet. Este aparelho não está com o modo offline ativado (Configurações), então só dá para emitir orçamento até a conexão voltar.');
       return null;
     }
-    const salvo: Recibo = { ...r, id, number };
+    const salvo: Recibo = { ...r, id, number, createdAt: new Date().toISOString() };
     porNaFila(salvo);
     setRecibos(p => [...p, salvo]);
     atualizarContagem();
@@ -587,7 +588,7 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
         }
         number = String(numData);
       }
-      const salvo: Recibo = { ...r, id, number };
+      const salvo: Recibo = { ...r, id, number, createdAt: new Date().toISOString() };
 
       const { error } = await supabase.from('recibos').insert([linhaDoRecibo(salvo)]);
 

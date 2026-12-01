@@ -80,6 +80,16 @@ export interface Recibo {
   formaPagamento?: string;
   /** Avulso que deu sinal: quanto já foi pago (o que falta é total - sinal). */
   valorSinal?: number;
+  /** Quando foi gravado (ISO). Ordena os recibos de verdade: desde que os
+   *  números vagos são reaproveitados, o número não segue mais a data. */
+  createdAt?: string;
+}
+
+/** Mais recente primeiro: data do recibo, depois hora de gravação, depois número. */
+export function porMaisRecente(a: Recibo, b: Recibo): number {
+  return b.date.localeCompare(a.date)
+    || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+    || Number(b.number) - Number(a.number);
 }
 
 export interface EmpresaInfo {

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { Json, TablesUpdate } from '@/integrations/supabase/types';
+import type { Json, Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Cliente, Solicitante, Obra, Servico, Recibo, EmpresaInfo, ClientService, FaixaDesconto } from '@/types/recibos';
 
@@ -80,6 +80,36 @@ const defaultEmpresa: EmpresaInfo = {
   email: 'contato@empresa.com',
   logo: '',
 };
+
+
+const TAMANHO_PAGINA = 1000;
+
+/** Busca todos os recibos do servidor, de mil em mil (o servidor corta em 1000 por consulta). */
+async function buscarRecibosDoServidor(): Promise<Recibo[] | null> {
+  const linhas: Tables<"recibos">[] = [];
+  for (let de = 0; ; de += TAMANHO_PAGINA) {
+    const { data, error } = await supabase
+      .from('recibos').select('*')
+      .order('created_at', { ascending: false }).order('id')
+      .range(de, de + TAMANHO_PAGINA - 1);
+    if (error) return null;
+    linhas.push(...(data ?? []));
+    if (!data || data.length < TAMANHO_PAGINA) break;
+  }
+  return linhas.map((r) => ({
+    id: r.id, number: r.number, date: r.date,
+    clienteId: r.cliente_id, clienteAvulso: r.cliente_avulso || undefined,
+    clienteAvulsoTelefone: r.cliente_avulso_telefone || undefined,
+    clienteAvulsoDocumento: r.cliente_avulso_documento || undefined,
+    solicitanteId: r.solicitante_id || '',
+    obraId: r.obra_id || '',
+    obraAvulsa: r.obra_avulsa || undefined,
+    lines: (r.lines as unknown as Recibo['lines']) || [],
+    total: Number(r.total),
+    isPago: r.is_pago, formaPagamento: r.forma_pagamento || undefined,
+    valorSinal: r.valor_sinal != null ? Number(r.valor_sinal) : undefined,
+  }));
+}
 
 export const RecibosProvider = ({ children }: { children: ReactNode }) => {
   const { authenticated } = useAuth();
@@ -170,8 +200,8 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
           supabase.from('client_services').select('*'),
         ]);
 
-        // Recibos can be large — fetch in parallel but don't block the UI on it.
-        const recibosPromise = supabase.from('recibos').select('*').order('created_at', { ascending: false });
+        // Recibos podem ser muitos — buscam em paralelo, sem travar a tela.
+        const recibosPromise = buscarRecibosDoServidor();
 
         const [empRes, cliRes, solRes, obrRes, srvRes, csRes] = await fastPromise;
 
@@ -195,20 +225,8 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
 
         // Resolve recibos in background; UI updates when ready.
-        recibosPromise.then(recRes => {
-          const doServidor: Recibo[] = (recRes.data || []).map((r) => ({
-            id: r.id, number: r.number, date: r.date,
-            clienteId: r.cliente_id, clienteAvulso: r.cliente_avulso || undefined,
-            clienteAvulsoTelefone: r.cliente_avulso_telefone || undefined,
-            clienteAvulsoDocumento: r.cliente_avulso_documento || undefined,
-            solicitanteId: r.solicitante_id || '',
-            obraId: r.obra_id || '',
-            obraAvulsa: r.obra_avulsa || undefined,
-            lines: (r.lines as unknown as Recibo['lines']) || [],
-            total: Number(r.total),
-            isPago: r.is_pago, formaPagamento: r.forma_pagamento || undefined,
-            valorSinal: r.valor_sinal != null ? Number(r.valor_sinal) : undefined,
-          }));
+        recibosPromise.then(doServidor => {
+          if (!doServidor) return;
           // Os emitidos sem internet que ainda não subiram aparecem também.
           const noServidor = new Set(doServidor.map(r => r.id));
           const pendentes = lerFila().map(p => p.recibo).filter(r => !noServidor.has(r.id));
@@ -224,6 +242,35 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
       }
     };
     fetchAll();
+  }, [authenticated]);
+
+  // Mantém a lista em dia quando outro aparelho emite recibos: busca de novo
+  // ao voltar para a aba e a cada 2 minutos. Não mexe durante uma emissão.
+  const emissoesEmCurso = useRef(0);
+  const ultimaAtualizacao = useRef(Date.now());
+  useEffect(() => {
+    if (!authenticated) return;
+    const atualizar = async () => {
+      if (emissoesEmCurso.current > 0 || semInternet() || document.visibilityState !== 'visible') return;
+      if (Date.now() - ultimaAtualizacao.current < 20_000) return;
+      ultimaAtualizacao.current = Date.now();
+      const doServidor = await buscarRecibosDoServidor();
+      if (!doServidor || emissoesEmCurso.current > 0) return;
+      const noServidor = new Set(doServidor.map(r => r.id));
+      const pendentes = lerFila().map(p => p.recibo).filter(r => !noServidor.has(r.id));
+      setRecibos([...pendentes, ...doServidor]);
+    };
+    const aoVoltar = () => { void atualizar(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('focus', aoVoltar);
+    window.addEventListener('online', aoVoltar);
+    const t = setInterval(aoVoltar, 120_000);
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('focus', aoVoltar);
+      window.removeEventListener('online', aoVoltar);
+      clearInterval(t);
+    };
   }, [authenticated]);
 
   const migrateFromLocalStorage = async () => {
@@ -522,7 +569,7 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
   // o numero definitivo. O aparelho com modo offline usa o proprio bloco
   // tambem online (assim a sequencia nao fica com buracos). Sem internet, usa
   // o bloco e entra na fila.
-  const addRecibo = useCallback(async (r: Omit<Recibo, 'id' | 'number'>): Promise<Recibo | null> => {
+  const emitirRecibo = useCallback(async (r: Omit<Recibo, 'id' | 'number'>): Promise<Recibo | null> => {
     const id = crypto.randomUUID();
     if (semInternet()) return guardarOffline(r, id);
 
@@ -577,6 +624,11 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
     }
     return null;
   }, [guardarOffline, reporNumeros, atualizarContagem]);
+
+  const addRecibo = useCallback(async (r: Omit<Recibo, 'id' | 'number'>): Promise<Recibo | null> => {
+    emissoesEmCurso.current++;
+    try { return await emitirRecibo(r); } finally { emissoesEmCurso.current--; }
+  }, [emitirRecibo]);
 
   // Liga o modo offline neste aparelho: reserva o primeiro bloco.
   const ativarModoOffline = useCallback(async () => {

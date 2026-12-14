@@ -63,9 +63,9 @@ export const buildReciboFileName = (
 export const rotuloDocumento = (doc: string) => (doc.replace(/\D/g, '').length === 11 ? 'CPF' : 'CNPJ');
 
 /**
- * Linhas de dados do cliente abaixo do nome. O orçamento mostra tudo o que foi
- * preenchido (documento, telefone, e-mail, solicitante com telefone, obra); o
- * recibo mantém o resumo de sempre. Campo vazio não gera linha.
+ * Linhas de dados do cliente abaixo do nome. Os dois mostram documento,
+ * telefone do cliente, solicitante com telefone e obra; o e-mail só sai no
+ * orçamento. Campo vazio não gera linha.
  */
 export const linhasCliente = ({ cliente, solicitante, obra, orcamento }: {
   cliente?: Pick<Cliente, 'cnpj' | 'phone' | 'email'>;
@@ -77,12 +77,13 @@ export const linhasCliente = ({ cliente, solicitante, obra, orcamento }: {
   const info: string[] = [];
   const documento = v(cliente?.cnpj);
   if (documento) info.push(`${rotuloDocumento(documento)}: ${documento}`);
-  if (orcamento) {
-    const contato = [v(cliente?.phone) && `Telefone: ${v(cliente?.phone)}`, v(cliente?.email) && `E-mail: ${v(cliente?.email)}`].filter(Boolean);
-    if (contato.length) info.push(contato.join('   '));
-  }
+  const contato = [
+    v(cliente?.phone) && `Telefone: ${v(cliente?.phone)}`,
+    orcamento && v(cliente?.email) && `E-mail: ${v(cliente?.email)}`,
+  ].filter(Boolean);
+  if (contato.length) info.push(contato.join('   '));
   if (v(solicitante?.name)) {
-    const tel = orcamento ? v(solicitante?.phone) : '';
+    const tel = v(solicitante?.phone);
     info.push(`Solicitante: ${v(solicitante?.name)}${tel ? ` · ${tel}` : ''}`);
   }
   if (v(obra?.name)) info.push(`Obra: ${v(obra?.name)}`);

@@ -103,9 +103,19 @@ describe('dados do cliente', () => {
     expect(linhasCliente({ orcamento: true })).toEqual([]);
   });
 
-  it('recibo mantém o resumo, sem telefone e e-mail', () => {
+  it('recibo mostra os telefones preenchidos, sem o e-mail', () => {
     expect(linhasCliente({ cliente, solicitante: { name: 'João', phone: '(31) 98888-1111' }, orcamento: false }))
-      .toEqual(['CNPJ: 12.345.678/0001-90', 'Solicitante: João']);
+      .toEqual(['CNPJ: 12.345.678/0001-90', `Telefone: ${cliente.phone}`, 'Solicitante: João · (31) 98888-1111']);
+  });
+
+  it('recibo sem telefone cadastrado não cria linha vazia', () => {
+    expect(linhasCliente({ cliente: { cnpj: '', phone: '  ', email: 'x@y.z' }, solicitante: { name: 'Ana', phone: '' }, orcamento: false }))
+      .toEqual(['Solicitante: Ana']);
+  });
+
+  it('avulso: telefone digitado na emissão sai no recibo', () => {
+    expect(linhasCliente({ cliente: { cnpj: '', phone: '(31) 97777-0000', email: '' }, orcamento: false }))
+      .toEqual(['Telefone: (31) 97777-0000']);
   });
 
   it('CPF com 11 dígitos sai como CPF', () => {

@@ -15,6 +15,8 @@ export interface DadosFechamentoPdf {
   documentos: Map<string, string>;
   /** Situação do faturamento de cada cliente no mês (ver situacaoCliente). */
   situacoes?: Map<string, Situacao>;
+  /** Logo já carregada (data URL + tamanho em mm). */
+  logo?: LogoPdf | null;
   geradoEm?: Date;
 }
 
@@ -28,6 +30,8 @@ export function resumoGeral(previa: Previa) {
     geral: { recibos: recibosFaturado + recibosAvulso, total: previa.totalClientes + previa.totalAvulsos },
   };
 }
+
+export interface LogoPdf { data: string; fmt: string; w: number; h: number }
 
 export type Situacao = 'Pago' | 'Em aberto';
 
@@ -61,6 +65,10 @@ export async function gerarFechamentoPdf(d: DadosFechamentoPdf) {
   });
 
   const cabecalho = (titulo: string) => {
+    if (d.logo) {
+      try { doc.addImage(d.logo.data, d.logo.fmt, W - M - d.logo.w, 8, d.logo.w, d.logo.h); }
+      catch (e) { console.warn('Logo no PDF do fechamento:', e); }
+    }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(15);
     doc.text(d.empresa || 'Plotjato', M, 18);

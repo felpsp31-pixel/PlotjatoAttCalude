@@ -11,6 +11,8 @@ import KanbanBoard from '@/components/KanbanBoard';
 import StatusSummaryCards from '@/components/StatusSummaryCards';
 import ClientsTable from '@/components/ClientsTable';
 import ExportResumoButton from '@/components/ExportResumoButton';
+import FechamentoPdfButton from '@/components/FechamentoPdfButton';
+import { ordenarPorNome } from '@/lib/ordenacao';
 import BackupFinanceiroDialog from '@/components/BackupFinanceiroDialog';
 import SupplierMonthlyResume from '@/components/SupplierMonthlyResume';
 import EvolucaoFinanceira from '@/components/EvolucaoFinanceira';
@@ -127,7 +129,7 @@ const Dashboard = () => {
     }
     // Add casual clients
     merged.push(...casualClients);
-    return merged;
+    return ordenarPorNome(merged);
   }, [suppliers, clientes, casualClients]);
 
   const { invoices, handleMarkPaid, handleDelete, handleUpdate, handleAdd, refetch } = useFinancialInvoices();
@@ -351,6 +353,7 @@ const Dashboard = () => {
               </div>
             </DialogContent>
           </Dialog>
+          <FechamentoPdfButton />
           {sidebarTab === 'suppliers' && (
             <Dialog open={supplierDialogOpen} onOpenChange={setSupplierDialogOpen}>
               <DialogTrigger asChild>

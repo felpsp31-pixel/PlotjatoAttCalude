@@ -1,3 +1,4 @@
+import { compararNomes } from '@/lib/ordenacao';
 import { Fragment, useState, useMemo, useEffect } from 'react';
 import { useRecibos } from '@/contexts/RecibosContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -124,10 +125,13 @@ const ServicosReciboPage = () => {
     return computeNextCode(allCodes);
   }, [csForm.clienteId, clientServices, servicos]);
 
-  const filteredClientServices = useMemo(() =>
-    csFilterClienteId ? clientServices.filter(cs => cs.clienteId === csFilterClienteId) : clientServices,
-    [clientServices, csFilterClienteId]
-  );
+  // Preços por cliente agrupados na ordem alfabética do cliente (padrão do sistema).
+  const filteredClientServices = useMemo(() => {
+    const nome = new Map(clientes.map(c => [c.id, c.name]));
+    const lista = csFilterClienteId ? clientServices.filter(cs => cs.clienteId === csFilterClienteId) : clientServices;
+    return [...lista].sort((a, b) =>
+      compararNomes(nome.get(a.clienteId), nome.get(b.clienteId)) || compararNomes(a.code, b.code));
+  }, [clientServices, csFilterClienteId, clientes]);
 
   // Paginação - serviços globais
   const globalTotalPages = Math.max(1, Math.ceil(servicos.length / PAGE_SIZE));

@@ -10,6 +10,7 @@ import Combobox from '@/components/recibos/Combobox';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 import { agruparPorCliente } from '@/lib/agruparPorCliente';
 import { toast } from 'sonner';
+import { ordenarPorNome } from '@/lib/ordenacao';
 
 const validarCNPJ = (cnpj: string): boolean => {
   const nums = cnpj.replace(/\D/g, '');
@@ -63,9 +64,7 @@ const ClientesReciboPage = () => {
   const [oEditData, setOEditData] = useState({ clienteId: '', name: '', hasDelivery: false, deliveryValue: 0, exemptionValue: 0 });
 
   // Sempre em ordem alfabética (ignora maiúsculas e acentos).
-  const porNome = (a: { name: string }, b: { name: string }) =>
-    a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true });
-  const clientesOrdenados = useMemo(() => [...clientes].sort(porNome), [clientes]);
+  const clientesOrdenados = useMemo(() => ordenarPorNome(clientes), [clientes]);
 
   const clienteOptions = clientesOrdenados.map(c => ({ value: c.id, label: c.name }));
 

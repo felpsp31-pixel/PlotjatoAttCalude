@@ -1,3 +1,4 @@
+import { ordenarPorNome } from '@/lib/ordenacao';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -320,11 +321,11 @@ const DemandasPage = () => {
       supabase.from('solicitantes').select('id, name, cliente_id').order('name'),
     ]);
     if (dRes.data) setDemandas(dRes.data);
-    if (rRes.data) setResponsaveis(rRes.data);
-    if (cRes.data) setClientes(cRes.data);
+    if (rRes.data) setResponsaveis(ordenarPorNome(rRes.data));
+    if (cRes.data) setClientes(ordenarPorNome(cRes.data));
     if (sRes.data) setServicos(sRes.data);
-    if (oRes.data) setObrasAll(oRes.data);
-    if (solRes.data) setSolicitantesAll(solRes.data);
+    if (oRes.data) setObrasAll(ordenarPorNome(oRes.data));
+    if (solRes.data) setSolicitantesAll(ordenarPorNome(solRes.data));
     setLoading(false);
   };
 
@@ -555,7 +556,7 @@ const DemandasPage = () => {
     setNewResponsavelName('');
     setNewResponsavelOpen(false);
     const { data } = await supabase.from('responsaveis').select('*').order('name');
-    if (data) setResponsaveis(data);
+    if (data) setResponsaveis(ordenarPorNome(data));
   };
 
   const getResponsavelName = (id: string | null) => responsaveis.find(r => r.id === id)?.name || '—';

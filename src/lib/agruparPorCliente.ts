@@ -1,10 +1,12 @@
+import { compararNomes } from './ordenacao';
+
 export interface GrupoPorCliente<T> {
   clienteId: string;
   clienteNome: string;
   itens: T[];
 }
 
-const comparar = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
+const comparar = compararNomes;
 
 /**
  * Agrupa itens (solicitantes, obras) por cliente. Grupos em ordem alfabética

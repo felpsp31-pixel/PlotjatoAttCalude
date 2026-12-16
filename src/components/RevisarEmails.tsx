@@ -1,3 +1,4 @@
+import { ordenarPorNome } from '@/lib/ordenacao';
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
@@ -86,7 +87,7 @@ const RevisarEmails = ({ tipo, onAprovado, estilo = 'icone' }: Props) => {
       setServicos((data ?? []).map((s) => s.description));
     } else {
       const { data } = await supabase.from('suppliers').select('id, name').order('name');
-      setFornecedores(data ?? []);
+      setFornecedores(ordenarPorNome(data ?? []));
     }
   };
 
@@ -122,7 +123,7 @@ const RevisarEmails = ({ tipo, onAprovado, estilo = 'icone' }: Props) => {
       .select('id, name')
       .single();
     if (error) { toast.error('Erro ao cadastrar o fornecedor.'); return; }
-    setFornecedores((p) => [...p, data].sort((a, b) => a.name.localeCompare(b.name)));
+    setFornecedores((p) => ordenarPorNome([...p, data]));
     mudar(e.id, 'fornecedorId', data.id);
     toast.success(`${data.name} cadastrado.`);
   };

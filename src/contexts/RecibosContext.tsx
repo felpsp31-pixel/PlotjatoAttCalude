@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, u
 import { supabase } from '@/integrations/supabase/client';
 import type { Json, Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { ordenarPorNome } from '@/lib/ordenacao';
 import type { Cliente, Solicitante, Obra, Servico, Recibo, EmpresaInfo, ClientService, FaixaDesconto } from '@/types/recibos';
 
 function lerFaixas(v: unknown): FaixaDesconto[] {
@@ -353,12 +354,17 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Padrão do sistema: clientes, solicitantes e obras sempre em ordem alfabética.
+  const clientesOrdenados = useMemo(() => ordenarPorNome(clientes), [clientes]);
+  const solicitantesOrdenados = useMemo(() => ordenarPorNome(solicitantes), [solicitantes]);
+  const obrasOrdenadas = useMemo(() => ordenarPorNome(obras), [obras]);
+
   const montantePorCliente = useMemo<MontanteCliente[]>(() => {
-    return clientes.map(c => ({
+    return clientesOrdenados.map(c => ({
       clienteId: c.id, clienteName: c.name, cnpj: c.cnpj,
       total: recibos.filter(r => r.clienteId === c.id).reduce((sum, r) => sum + r.total, 0),
     }));
-  }, [clientes, recibos]);
+  }, [clientesOrdenados, recibos]);
 
   const setEmpresaInfo = useCallback(async (info: EmpresaInfo) => {
     setEmpresaInfoState(info);
@@ -732,9 +738,9 @@ export const RecibosProvider = ({ children }: { children: ReactNode }) => {
   return (
     <RecibosContext.Provider value={{
       empresaInfo, setEmpresaInfo,
-      clientes, addCliente, updateCliente, deleteCliente,
-      solicitantes, addSolicitante, updateSolicitante, deleteSolicitante,
-      obras, addObra, updateObra, deleteObra,
+      clientes: clientesOrdenados, addCliente, updateCliente, deleteCliente,
+      solicitantes: solicitantesOrdenados, addSolicitante, updateSolicitante, deleteSolicitante,
+      obras: obrasOrdenadas, addObra, updateObra, deleteObra,
       servicos, addServico, updateServico, deleteServico,
       clientServices, addClientService, updateClientService, deleteClientService,
       recibos, addRecibo, deleteRecibo,

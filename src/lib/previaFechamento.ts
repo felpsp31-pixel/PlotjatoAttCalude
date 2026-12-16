@@ -1,3 +1,4 @@
+import { compararNomes } from "./ordenacao";
 // Prévia do fechamento: quanto cada cliente acumulou no mês corrente, pela
 // mesma regra da função generate-monthly-invoices (avulsos não entram).
 
@@ -52,14 +53,31 @@ export function calcularPrevia(recibos: ReciboPrevia[], nomes: Map<string, strin
     }
   }
 
-  const clientes = [...porCliente.values()].sort((a, b) => b.total - a.total);
-  const avulsos = [...porAvulso.values()].sort((a, b) => b.total - a.total);
+  const clientes = [...porCliente.values()].sort((a, b) => compararNomes(a.nome, b.nome));
+  const avulsos = [...porAvulso.values()].sort((a, b) => compararNomes(a.nome, b.nome));
   return {
     clientes,
     totalClientes: clientes.reduce((s, c) => s + c.total, 0),
     totalPago: clientes.reduce((s, c) => s + c.pago, 0),
     avulsos,
     totalAvulsos: avulsos.reduce((s, a) => s + a.total, 0),
+  };
+}
+
+const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+const MESES_LONGOS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+/** Intervalo e rótulos de um mês "AAAA-MM". */
+export function mesBR(ym: string): { inicio: string; fim: string; rotulo: string; rotuloLongo: string } {
+  const [ano, mes] = ym.split("-").map(Number);
+  if (!ano || !mes || mes < 1 || mes > 12) throw new Error(`Mês inválido: ${ym}`);
+  const mm = String(mes).padStart(2, "0");
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return {
+    inicio: `${ano}-${mm}-01`,
+    fim: `${ano}-${mm}-${ultimo}`,
+    rotulo: `${MESES_CURTOS[mes - 1]}/${ano}`,
+    rotuloLongo: `${MESES_LONGOS[mes - 1]} de ${ano}`,
   };
 }
 

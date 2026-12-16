@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { FileDown, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useRecibos } from '@/contexts/RecibosContext';
+import { buscarTodas } from '@/lib/buscarTodas';
+import { calcularPrevia, mesBR } from '@/lib/previaFechamento';
+import { gerarFechamentoPdf, nomeArquivoFechamento } from '@/lib/fechamentoPdf';
+import { hojeBR } from '@/lib/dataLocal';
+
+/** Mês anterior ao de hoje (horário de Brasília), no formato AAAA-MM. */
+export function mesAnterior(hoje = hojeBR()): string {
+  const [a, m] = hoje.split('-').map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+}
+
+const FechamentoPdfButton = () => {
+  const { empresaInfo } = useRecibos();
+  const [aberto, setAberto] = useState(false);
+  const [mes, setMes] = useState(mesAnterior);
+  const [gerando, setGerando] = useState(false);
+
+  const baixar = async () => {
+    let intervalo;
+    try { intervalo = mesBR(mes); } catch { toast.error('Escolha um mês válido.'); return; }
+    setGerando(true);
+    try {
+      const [recibos, { data: clientes, error: cErr }] = await Promise.all([
+        buscarTodas((de, ate) => supabase
+          .from('recibos')
+          .select('id, cliente_id, cliente_avulso, total, is_pago')
+          .gte('date', intervalo.inicio)
+          .lte('date', intervalo.fim)
+          .order('id')
+          .range(de, ate)),
+        supabase.from('clientes').select('id, name, cnpj'),
+      ]);
+      if (cErr) throw cErr;
+      const nomes = new Map((clientes ?? []).map(c => [c.id, c.name]));
+      const documentos = new Map((clientes ?? []).map(c => [c.id, c.cnpj ?? '']));
+      const previa = calcularPrevia(recibos.map(r => ({ ...r, total: Number(r.total) })), nomes);
+      const doc = await gerarFechamentoPdf({
+        previa, documentos, mesRotulo: intervalo.rotuloLongo, empresa: empresaInfo?.name ?? '',
+      });
+      doc.save(nomeArquivoFechamento(mes));
+      setAberto(false);
+    } catch (e) {
+      console.error('PDF do fechamento:', e);
+      toast.error(`Não consegui gerar o PDF: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setGerando(false);
+    }
+  };
+
+  return (
+    <Dialog open={aberto} onOpenChange={setAberto}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1">
+          <FileDown className="h-4 w-4" />
+          <span className="hidden sm:inline">PDF do fechamento</span>
+          <span className="sm:hidden">PDF</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>PDF do fechamento</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div>
+            <Label htmlFor="mes-fechamento-pdf">Mês de referência</Label>
+            <Input
+              id="mes-fechamento-pdf"
+              type="month"
+              value={mes}
+              onChange={e => setMes(e.target.value)}
+              className="text-base mt-1"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Página 1: faturamento de cada cliente faturado, em ordem alfabética.
+              Página 2: total gerado no mês na aba Faturado e na aba Avulso.
+            </p>
+          </div>
+          <Button className="w-full min-h-[44px]" onClick={baixar} disabled={gerando || !mes}>
+            {gerando ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Gerando…</> : 'Baixar PDF'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default FechamentoPdfButton;

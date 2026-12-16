@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useRecibos } from '@/contexts/RecibosContext';
 import { buscarTodas } from '@/lib/buscarTodas';
 import { calcularPrevia, mesBR } from '@/lib/previaFechamento';
-import { gerarFechamentoPdf, nomeArquivoFechamento } from '@/lib/fechamentoPdf';
+import { gerarFechamentoPdf, nomeArquivoFechamento, situacaoCliente } from '@/lib/fechamentoPdf';
 import { hojeBR } from '@/lib/dataLocal';
 
 /** Mês anterior ao de hoje (horário de Brasília), no formato AAAA-MM. */
@@ -29,7 +29,7 @@ const FechamentoPdfButton = () => {
     try { intervalo = mesBR(mes); } catch { toast.error('Escolha um mês válido.'); return; }
     setGerando(true);
     try {
-      const [recibos, { data: clientes, error: cErr }] = await Promise.all([
+      const [recibos, { data: clientes, error: cErr }, { data: lancamentos, error: lErr }] = await Promise.all([
         buscarTodas((de, ate) => supabase
           .from('recibos')
           .select('id, cliente_id, cliente_avulso, total, is_pago')
@@ -38,13 +38,22 @@ const FechamentoPdfButton = () => {
           .order('id')
           .range(de, ate)),
         supabase.from('clientes').select('id, name, cnpj'),
+        // Lançamentos gerados no fechamento desse mês (reference_month = "Nov/2026").
+        supabase.from('financial_invoices').select('entity_id, status').eq('reference_month', intervalo.rotulo),
       ]);
       if (cErr) throw cErr;
+      if (lErr) throw lErr;
       const nomes = new Map((clientes ?? []).map(c => [c.id, c.name]));
       const documentos = new Map((clientes ?? []).map(c => [c.id, c.cnpj ?? '']));
       const previa = calcularPrevia(recibos.map(r => ({ ...r, total: Number(r.total) })), nomes);
+      const porCliente = new Map<string, { status: string }[]>();
+      for (const l of lancamentos ?? []) {
+        if (!porCliente.has(l.entity_id)) porCliente.set(l.entity_id, []);
+        porCliente.get(l.entity_id)!.push(l);
+      }
+      const situacoes = new Map(previa.clientes.map(c => [c.clienteId, situacaoCliente(c, porCliente.get(c.clienteId) ?? [])]));
       const doc = await gerarFechamentoPdf({
-        previa, documentos, mesRotulo: intervalo.rotuloLongo, empresa: empresaInfo?.name ?? '',
+        previa, documentos, situacoes, mesRotulo: intervalo.rotuloLongo, empresa: empresaInfo?.name ?? '',
       });
       doc.save(nomeArquivoFechamento(mes));
       setAberto(false);
@@ -80,7 +89,7 @@ const FechamentoPdfButton = () => {
               className="text-base mt-1"
             />
             <p className="text-xs text-muted-foreground mt-1">
-              Página 1: faturamento de cada cliente faturado, em ordem alfabética.
+              Página 1: valor faturado de cada cliente, em ordem alfabética, com a situação (pago ou em aberto).
               Página 2: total gerado no mês na aba Faturado e na aba Avulso.
             </p>
           </div>

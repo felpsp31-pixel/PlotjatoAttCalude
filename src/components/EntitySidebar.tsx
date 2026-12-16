@@ -1,3 +1,4 @@
+import { ordenarPorNome } from '@/lib/ordenacao';
 import { useState } from 'react';
 import { Settings, AlertCircle, BarChart3, Clock, Trash2 } from 'lucide-react';
 import EntityAvatar from './EntityAvatar';
@@ -25,9 +26,9 @@ const EntitySidebar = ({ entities, invoices, selectedId, onSelect, onOpenResumo,
   const setTab = onTabChange ?? setInternalTab;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const filtered = entities.filter((e) =>
+  const filtered = ordenarPorNome(entities.filter((e) =>
     tab === 'clients' ? e.type === 'client' : tab === 'suppliers' ? e.type === 'supplier' : e.type === 'casual'
-  );
+  ));
 
   const hasOverdue = (entityId: string) =>
     invoices.some((inv) => inv.entityId === entityId && inv.status === 'overdue');

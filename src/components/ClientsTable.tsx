@@ -1,3 +1,4 @@
+import { ordenarPorNome } from '@/lib/ordenacao';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell, TableFooter } from '@/components/ui/table';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import type { Entity, Invoice, InvoiceStatus } from '@/types/finance';
@@ -17,7 +18,7 @@ const fmt = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const ClientsTable = ({ entities, invoices }: ClientsTableProps) => {
-  const clients = entities.filter((e) => e.type === 'client');
+  const clients = ordenarPorNome(entities.filter((e) => e.type === 'client'));
   const clientInvoices = invoices.filter((inv) =>
     clients.some((c) => c.id === inv.entityId)
   );

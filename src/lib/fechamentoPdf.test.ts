@@ -54,3 +54,17 @@ describe('fechamento mensal', () => {
     expect(bruto).not.toContain('Jo\\343o');
   });
 });
+
+describe('situação do cliente no fechamento', () => {
+  it('com lançamentos: pago só se todos pagos', async () => {
+    const { situacaoCliente } = await import('./fechamentoPdf');
+    expect(situacaoCliente({ total: 100, pago: 0 }, [{ status: 'paid' }, { status: 'paid' }])).toBe('Pago');
+    expect(situacaoCliente({ total: 100, pago: 100 }, [{ status: 'paid' }, { status: 'open' }])).toBe('Em aberto');
+    expect(situacaoCliente({ total: 100, pago: 0 }, [{ status: 'overdue' }])).toBe('Em aberto');
+  });
+  it('mês ainda não fechado: vale o pago no ato', async () => {
+    const { situacaoCliente } = await import('./fechamentoPdf');
+    expect(situacaoCliente({ total: 75.5, pago: 75.5 }, [])).toBe('Pago');
+    expect(situacaoCliente({ total: 75.5, pago: 50 }, [])).toBe('Em aberto');
+  });
+});

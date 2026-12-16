@@ -13,6 +13,8 @@ export interface DadosFechamentoPdf {
   empresa: string;
   /** CNPJ/CPF por id de cliente (vazio quando não cadastrado). */
   documentos: Map<string, string>;
+  /** Situação do faturamento de cada cliente no mês (ver situacaoCliente). */
+  situacoes?: Map<string, Situacao>;
   geradoEm?: Date;
 }
 
@@ -25,6 +27,21 @@ export function resumoGeral(previa: Previa) {
     avulso: { recibos: recibosAvulso, total: previa.totalAvulsos },
     geral: { recibos: recibosFaturado + recibosAvulso, total: previa.totalClientes + previa.totalAvulsos },
   };
+}
+
+export type Situacao = 'Pago' | 'Em aberto';
+
+/**
+ * Pago quando todos os lançamentos do cliente naquele mês estão pagos.
+ * Se o mês ainda não foi fechado (sem lançamentos), vale o recibo: só é
+ * "Pago" se todos os recibos foram pagos no ato.
+ */
+export function situacaoCliente(
+  cliente: { total: number; pago: number },
+  lancamentos: { status: string }[],
+): Situacao {
+  if (lancamentos.length > 0) return lancamentos.every(l => l.status === 'paid') ? 'Pago' : 'Em aberto';
+  return cliente.total > 0 && cliente.pago >= cliente.total - 0.005 ? 'Pago' : 'Em aberto';
 }
 
 export function nomeArquivoFechamento(ym: string) {
@@ -74,34 +91,40 @@ export async function gerarFechamentoPdf(d: DadosFechamentoPdf) {
     doc.setFontSize(10);
     doc.text('Nenhum recibo de cliente faturado neste mês.', M, 45);
   } else {
+    const sit = (id: string, c: { total: number; pago: number }) => d.situacoes?.get(id) ?? situacaoCliente(c, []);
+    const totalPago = previa.clientes.filter(c => sit(c.clienteId, c) === 'Pago').reduce((t, c) => t + c.total, 0);
     autoTable(doc, {
       ...estiloTabela,
       startY: 40,
-      head: [['Cliente', 'CNPJ/CPF', 'Recibos', 'Pago no ato', 'A receber', 'Total']],
+      head: [['Cliente', 'CNPJ/CPF', 'Recibos', 'Valor faturado', 'Situação']],
       body: previa.clientes.map(c => [
         c.nome,
         d.documentos.get(c.clienteId) || '—',
         String(c.recibos),
-        c.pago ? brl(c.pago) : '—',
-        brl(c.total - c.pago),
         brl(c.total),
+        sit(c.clienteId, c),
       ]),
-      foot: [[
-        `Total (${previa.clientes.length} cliente${previa.clientes.length === 1 ? '' : 's'})`, '',
-        String(previa.clientes.reduce((s, c) => s + c.recibos, 0)),
-        brl(previa.totalPago),
-        brl(previa.totalClientes - previa.totalPago),
-        brl(previa.totalClientes),
-      ]],
+      foot: [
+        [`Total (${previa.clientes.length} cliente${previa.clientes.length === 1 ? '' : 's'})`, '',
+          String(previa.clientes.reduce((t, c) => t + c.recibos, 0)), brl(previa.totalClientes), ''],
+        ['Pago', '', '', brl(totalPago), ''],
+        ['Em aberto', '', '', brl(previa.totalClientes - totalPago), ''],
+      ],
       columnStyles: {
-        1: { cellWidth: 36 },
-        2: { halign: 'right', cellWidth: 17 },
-        3: { halign: 'right', cellWidth: 26 },
-        4: { halign: 'right', cellWidth: 26 },
-        5: { halign: 'right', cellWidth: 28 },
+        1: { cellWidth: 38 },
+        2: { halign: 'right', cellWidth: 18 },
+        3: { halign: 'right', cellWidth: 32 },
+        4: { halign: 'center', cellWidth: 24 },
       },
       showFoot: 'lastPage',
-      didParseCell: (c) => { if (c.section !== 'body' && c.column.index >= 2) c.cell.styles.halign = 'right'; },
+      didParseCell: (c) => {
+        if (c.section !== 'body' && (c.column.index === 2 || c.column.index === 3)) c.cell.styles.halign = 'right';
+        if (c.section === 'head' && c.column.index === 4) c.cell.styles.halign = 'center';
+        if (c.section === 'body' && c.column.index === 4) {
+          c.cell.styles.fontStyle = 'bold';
+          c.cell.styles.textColor = c.cell.raw === 'Pago' ? [22, 128, 61] : [185, 28, 28];
+        }
+      },
     });
   }
 

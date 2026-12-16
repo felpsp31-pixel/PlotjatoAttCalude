@@ -9,33 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useRecibos } from '@/contexts/RecibosContext';
 import { buscarTodas } from '@/lib/buscarTodas';
 import { calcularPrevia, mesBR } from '@/lib/previaFechamento';
-import { gerarFechamentoPdf, nomeArquivoFechamento, situacaoCliente, type LogoPdf } from '@/lib/fechamentoPdf';
-
-/** Logo da loja para o PDF: a cadastrada na empresa (a mesma dos recibos) ou, sem ela, a do sistema. */
-async function carregarLogo(cadastrada?: string): Promise<LogoPdf | null> {
-  try {
-    let data = cadastrada && cadastrada.startsWith('data:image/') ? cadastrada : '';
-    if (!data) {
-      const blob = await (await fetch('/logo.png')).blob();
-      data = await new Promise<string>((ok, erro) => {
-        const r = new FileReader();
-        r.onload = () => ok(String(r.result));
-        r.onerror = () => erro(r.error);
-        r.readAsDataURL(blob);
-      });
-    }
-    const ext = (data.match(/^data:image\/([a-zA-Z]+)/)?.[1] || 'png').toLowerCase();
-    const fmt = ext === 'jpg' || ext === 'jpeg' ? 'JPEG' : ext === 'webp' ? 'WEBP' : 'PNG';
-    const img = new Image();
-    img.src = data;
-    await new Promise<void>((ok, erro) => { img.onload = () => ok(); img.onerror = () => erro(new Error('logo')); });
-    const ratio = Math.min(38 / img.width, 18 / img.height);
-    return { data, fmt, w: img.width * ratio, h: img.height * ratio };
-  } catch (e) {
-    console.warn('Sem logo no PDF do fechamento:', e);
-    return null;
-  }
-}
+import { gerarFechamentoPdf, nomeArquivoFechamento, situacaoCliente } from '@/lib/fechamentoPdf';
+import { carregarLogo } from '@/lib/logoPdf';
 import { hojeBR } from '@/lib/dataLocal';
 
 /** Mês anterior ao de hoje (horário de Brasília), no formato AAAA-MM. */

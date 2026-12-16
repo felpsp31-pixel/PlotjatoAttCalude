@@ -3,6 +3,8 @@
 //  Página 2: faturamento geral do mês — total da aba Faturado e da aba Avulso.
 // Usa a mesma conta da prévia/fechamento (recibos pela data; avulso = sem cliente cadastrado).
 import type { Previa } from './previaFechamento';
+import type { LogoPdf } from './logoPdf';
+export type { LogoPdf } from './logoPdf';
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -30,8 +32,6 @@ export function resumoGeral(previa: Previa) {
     geral: { recibos: recibosFaturado + recibosAvulso, total: previa.totalClientes + previa.totalAvulsos },
   };
 }
-
-export interface LogoPdf { data: string; fmt: string; w: number; h: number }
 
 export type Situacao = 'Pago' | 'Em aberto';
 

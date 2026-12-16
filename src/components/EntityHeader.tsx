@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Phone, Mail, FileText, Pencil, Trash2 } from 'lucide-react';
 import EntityAvatar from './EntityAvatar';
+import EnviarRecibosEmail from './EnviarRecibosEmail';
 import SupplierFormDialog from './SupplierFormDialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -61,6 +62,9 @@ const EntityHeader = ({ entity, onUpdate, onDelete }: EntityHeaderProps) => {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
+            )}
+            {entity.type === 'client' && (
+              <div className="ml-auto"><EnviarRecibosEmail entity={entity} /></div>
             )}
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">

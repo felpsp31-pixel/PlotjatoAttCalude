@@ -41,7 +41,7 @@ describe("calcularAtrasos", () => {
 });
 
 describe("calcularPrevia", () => {
-  it("agrupa por cliente e separa avulsos", () => {
+  it("agrupa por cliente (ordem alfabetica) e separa avulsos", () => {
     const p = calcularPrevia(
       [
         { cliente_id: "c1", cliente_avulso: null, total: 100 },
@@ -51,7 +51,7 @@ describe("calcularPrevia", () => {
       ],
       new Map([["c1", "A"], ["c2", "B"]]),
     );
-    expect(p.clientes.map((c) => [c.nome, c.recibos, c.total])).toEqual([["B", 1, 300], ["A", 2, 150]]);
+    expect(p.clientes.map((c) => [c.nome, c.recibos, c.total])).toEqual([["A", 2, 150], ["B", 1, 300]]); // ordem alfabética
     expect(p.totalClientes).toBe(450);
     expect(p.avulsos).toEqual([{ nome: "João", recibos: 1, total: 40 }]);
   });
